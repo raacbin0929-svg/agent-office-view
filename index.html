@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Office (live, paper mode)</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=VT323&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d6f6a;--panel:#1b1840;--ink:#f1efe8;--mut:#b9c6d8;--card:#fffdf6;--cink:#1b1840;--blue:#378ADD;--bad:#E24B4A;--green:#5DCAA5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg) repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 14px,transparent 14px 28px);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:12px}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.meet{display:none!important}.btns{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>.hdr{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:10px}.title{font:700 22px "Silkscreen",monospace;letter-spacing:1px;text-shadow:3px 3px 0 var(--panel)}.tag{display:inline-block;font:12px system-ui,sans-serif;background:#FAC775;color:#412402;padding:2px 8px;box-shadow:3px 3px 0 var(--panel)}.tot{text-align:right;font-size:14px;color:var(--mut)}.tot b{display:block;font:700 20px system-ui,sans-serif;color:#fff}</style>
+<div class="hdr"><div><div class="title">AGENT OFFICE</div><span class="tag" id="tagline">LIVE · PAPER MONEY · REAL PRICES</span></div><div class="tot">PAPER RETURN<b id="tot">…</b><small id="bm" style="display:block;font-size:12px"></small></div></div>
+
+<style>.win{background:var(--panel);padding:8px;box-shadow:6px 6px 0 rgba(0,0,0,.35)}.dots{display:flex;gap:6px;align-items:center;margin:0 0 8px}.dots i{width:12px;height:12px;display:block}.dots span{margin-left:auto;font-size:14px;color:var(--mut)}.dots button{background:#2e2a63;color:#fff;border:0;padding:2px 8px;font-size:12px}
+#cv{display:block;width:100%;touch-action:manipulation;background:#000}
+#info{font-size:14px;color:var(--green);min-height:44px;padding:6px 2px 0}</style>
+<div class="win"><div class="dots"><i style="background:#E24B4A"></i><i style="background:#EF9F27"></i><i style="background:#639922"></i><span id="clk"></span><button id="sun">WEEK:AUTO</button><button id="dn">AUTO</button></div>
+<div style="font-size:12px;color:#9FE1CB;margin:-4px 0 6px">● data collector: <span id="rows">…</span> rows of history · <span id="upd">loading…</span></div>
+<canvas id="cv"></canvas>
+<div id="info">&gt;_ tap an agent to inspect</div></div>
+
+<style>.feed{background:var(--panel);margin:14px 0;padding:10px 12px;min-height:110px;font-size:14px;box-shadow:6px 6px 0 rgba(0,0,0,.35)}.feed div{color:var(--mut)}.feed div:first-child{color:var(--green)}.feed i{font-style:normal;color:#7f77dd;margin-right:6px}</style>
+<div class="feed" id="feed"><div>&gt; booting office…</div></div>
+
+<style>.meet{background:var(--panel);margin:0 0 14px;padding:10px 12px;box-shadow:6px 6px 0 rgba(0,0,0,.35)}.mh{font:700 13px system-ui,sans-serif;color:#FAC775;display:flex;justify-content:space-between;gap:8px}.mh span{font:12px system-ui,sans-serif;color:var(--mut)}
+#mlog{max-height:260px;overflow-y:auto;font-size:14px;margin:8px 0}#mlog div{margin:4px 0;color:#e8e6f5}#mlog b{color:#5DCAA5;font-weight:400}#mlog .me b{color:#FAC775}
+#mform{display:flex;gap:8px}#mq{flex:1;min-width:0;font:14px system-ui,sans-serif;padding:8px;border:3px solid #2e2a63;background:#0b0b14;color:#fff}#mform button,#mbtns button{font:700 12px system-ui,sans-serif;padding:8px 10px;border:3px solid #0b0b14;background:#FAC775;color:#1b1840;box-shadow:3px 3px 0 #0b0b14}
+#mbtns{display:flex;gap:8px;margin-top:8px}#mbtns button{flex:1}.merr{font-size:12px;color:#F09595;min-height:16px}</style>
+<div class="meet"><div class="mh">TEAM MEETINGS<span id="mnext">Mon 8 AM kickoff · Sat 10 AM review</span></div>
+<div id="mlog"><div>Monday kickoff: news, calendar and plan for the week. Saturday review: results and decisions. Start either one now as a demo.</div></div>
+<form id="mform" hidden><input id="mq" placeholder="Why did you want LINK this week?" autocomplete="off"><button>ASK</button></form>
+<div class="merr" id="merr"></div>
+<div id="mbtns"><button id="mkick" type="button">MON KICKOFF</button><button id="mstart" type="button">SAT REVIEW</button><button id="mend" type="button" hidden>END MEETING</button></div></div>
+
+<style>.card{background:var(--card);color:var(--cink);padding:12px 14px;box-shadow:6px 6px 0 var(--panel);border:3px solid var(--panel)}.card.on{border-color:#E24B4A;animation:pulse 1s infinite}@keyframes pulse{50%{border-color:#FAC775}}.card small{font:12px system-ui,sans-serif;color:#5F5E5A}.card h2{font:700 15px system-ui,sans-serif;margin:6px 0}.card p{margin:0;font-size:14px;color:#444441}.btns{display:flex;gap:10px;margin-top:10px}.btns button{flex:1;font:700 14px system-ui,sans-serif;padding:10px;border:3px solid var(--panel);box-shadow:3px 3px 0 var(--panel);background:#fff;color:var(--cink)}.btns button:active{transform:translate(3px,3px);box-shadow:none}.ok{background:#5DCAA5!important}.err{font-size:13px;color:#A32D2D;min-height:18px;margin-top:6px}</style>
+<div class="card" id="card"><small>PROPOSALS WAITING FOR YOU · APPROVE ONLY IN TELEGRAM</small><h2 id="pt">NO PENDING MOVES</h2><p id="pw">Agents are working.</p>
+<div class="btns"><button class="ok" id="ok">APPROVE</button><button id="no">REJECT</button></div><div class="err" id="err"></div><p style="margin-top:8px;font-size:12px;color:#5F5E5A">This page is read-only. It has no approve button on purpose.</p></div>
+
+<style>.pots{background:var(--panel);margin-top:14px;padding:10px 12px;box-shadow:6px 6px 0 rgba(0,0,0,.35)}.pots h3{font:12px system-ui,sans-serif;color:var(--mut);margin:0 0 6px;font-weight:400}.row{display:grid;grid-template-columns:52px 1fr 62px;gap:8px;align-items:center;font-size:14px;margin:4px 0}.bar{height:12px;background:#2e2a63}.bar i{display:block;height:100%;transition:width .6s}.note{font-size:13px;color:#d7efe9;margin-top:14px;line-height:1.3}</style>
+<div class="pots"><h3>THE VAULT · % OF PAPER PORTFOLIO</h3><div id="pots"></div></div>
+<p class="note">Live view. Prices are real (<a href="https://www.coingecko.com" style="color:#9FE1CB">Data by CoinGecko</a>), money is paper only, and no orders exist. Agents walking around is a demo animation; the numbers, proposals and the vault are real. The red team lab has not run any drills yet. Approvals happen only in Telegram.</p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const W=320,Hh=300,cv=$("cv"),c=cv.getContext("2d");
+let K=3;function fit(){const css=cv.clientWidth||320;K=Math.max(2,Math.ceil(css*(devicePixelRatio||1)/W));cv.width=W*K;cv.height=Hh*K}
+fit();addEventListener("resize",fit);
+const R0=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+const RR=(x,y,w,h,r,col)=>{c.fillStyle=col;c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill()};
+const R=(x,y,w,h,col)=>{const r=Math.min(1.2,w/3,h/3);if(r<.5)R0(x,y,w,h,col);else RR(x,y,w,h,r,col)};
+const C=(x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()};
+const E=(x,y,rx,ry,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()};
+const ADJ={x:0,y:0};
+
+const H={BTC:0,ETH:0,SOL:0,LINK:0,AVAX:0,DOT:0,CASH:0};let LIVE=null;
+const COL={BTC:"#EF9F27",ETH:"#7F77DD",SOL:"#D4537E",LINK:"#378ADD",AVAX:"#E24B4A",DOT:"#E6007A",CASH:"#639922"};
+const JAR={};Object.keys(H).forEach((k,i)=>JAR[k]={x:6+i*18,y:206});
+
+let mode="auto";try{mode=localStorage.getItem("officepx-mode")||"auto"}catch(e){}
+const isNight=()=>mode=="auto"?(h=>h<6||h>=18)(new Date().getHours()):mode=="night";
+$("dn").onclick=()=>{mode=mode=="auto"?"day":mode=="day"?"night":"auto";try{localStorage.setItem("officepx-mode",mode)}catch(e){}};
+
+let sunMode="auto";try{sunMode=localStorage.getItem("officepx-sun")||"auto"}catch(e){}
+const isSunday=()=>sunMode=="auto"?new Date().getDay()==0:sunMode=="sunday";
+$("sun").onclick=()=>{sunMode=sunMode=="auto"?"sunday":sunMode=="sunday"?"weekday":"auto";try{localStorage.setItem("officepx-sun",sunMode)}catch(e){}};
+let rows=0;
+let btc=0,hist=[];for(let i=0;i<20;i++)hist.push(1);
+
+function wall(t,n){
+ R(0,0,W,58,"#2c2c3a");R(0,54,W,4,"#1b1840");
+ for(let i=0;i<5;i++){const x=64+i*42;R(x,6,38,42,"#1b1840");
+  R(x+2,8,34,38,n?"#0b1530":"#9cc8ee");if(!n){R(x+2,8,34,10,"#b9daf5")}
+  const bh=[18,26,14,30,20,24];for(let j=0;j<5;j++){const bx=x+3+j*7,hh=bh[(i+j)%6];R(bx,46-hh,6,hh,n?"#1d2b52":"#6f8fb5");
+   if(n)for(let q=0;q<hh-4;q+=5)if((i*7+j*3+q)%3==0)R(bx+2,46-hh+3+q,1,1,"#FAC775")}
+  R(x+18,8,2,38,"#1b1840")}
+ if(!n){R(250,12,6,6,"#FAC775");R(251,11,4,8,"#FAC775")}else{R(250,12,6,6,"#F1EFE8");R(253,11,4,5,"#0b1530");for(const[sx,sy]of[[70,12],[112,16],[150,10],[196,14],[236,18]])R(sx,sy,1,1,"#fff")}
+ R(6,10,52,36,"#111");R(8,12,48,30,"#0b1a2b");
+ const mn=Math.min(...hist),mx=Math.max(...hist),up=hist[19]>=hist[0];c.fillStyle=up?"#5DCAA5":"#F09595";
+ hist.forEach((v,i)=>{const y=40-Math.round((v-mn)/(mx-mn||1)*18);R(10+i*2.3,y,2,2,up?"#5DCAA5":"#F09595")});
+ c.font="600 5.6px system-ui,sans-serif";c.fillStyle="#9FE1CB";c.fillText("BTC",10,19);c.fillStyle="#fff";c.textAlign="right";c.fillText("$"+Math.round(btc/1000)+"k",54,19);c.textAlign="left";
+ if(t%1000<600)R(50,38,3,3,"#E24B4A");
+ R(278,8,36,44,"#3a3a4a");R(280,10,32,40,"#55556a");R(295,10,2,40,"#3a3a4a");R(284,4,24,6,"#3B6D11");c.fillStyle="#fff";c.font="600 5px system-ui,sans-serif";c.fillText("EXIT",290,9);
+}
+function floor(){for(let y=58,i=0;y<Hh;y+=4,i++){R0(0,y,W,4,i%3?"#cfa36c":"#c99a63");R0(0,y+3.6,W,.4,"#b58650");for(let x=(i%2)*17;x<W;x+=34)R0(x,y,.4,3.6,"#b5865088")}}
+function rug(x,y,w,h,a,b){R(x,y,w,h,a);R(x+2,y+2,w-4,h-4,b);for(let i=x+4;i<x+w-4;i+=6)for(let j=y+4;j<y+h-4;j+=6)R(i,j,2,2,a)}
+function plant(x,y){RR(x+1,y+8,8,7,1.5,"#D85A30");RR(x,y+7,10,2,1,"#993C1D");C(x+2.5,y+3.5,3,"#3B6D11");C(x+7.5,y+3,3,"#639922");C(x+5,y,3.4,"#639922");C(x+4,y-.8,1.6,"#97C459");C(x+7,y+1.5,1.2,"#97C459")}
+function desk(x,y,scr,t,k){R(x+2,y+12,2,6,"#5c3b17");R(x+26,y+12,2,6,"#5c3b17");R(x,y,30,12,"#8a5a2b");R(x,y,30,2,"#a8743d");R(x,y+10,30,2,"#6b4420");
+ R(x+9,y-9,13,10,"#1f1f22");R(x+10,y-8,11,7,scr);
+ if(k){for(let i=0;i<4;i++){const h=1+((t/300+i*7+x)|0)%5;R(x+11+i*2.5,y-2-h,2,h,"#fff8")}}
+ R(x+14,y+1,3,2,"#1f1f22");R(x+11,y+5,9,2,"#D3D1C7");R(x+23,y+4,3,4,"#F1EFE8");
+ R(x+10,y+19,10,6,"#2c2c3a");R(x+11,y+20,8,4,"#444455");R(x+14,y+25,2,3,"#2c2c3a")}
+function cabinet(x,y){R(x,y,9,18,"#888780");R(x+1,y+2,7,6,"#a9a8a0");R(x+1,y+10,7,6,"#a9a8a0");R(x+4,y+4,2,1,"#444");R(x+4,y+12,2,1,"#444")}
+function rack(x,y,t){R(x,y,16,34,"#1f1f22");for(let i=0;i<6;i++){R(x+2,y+3+i*5,12,3,"#33333a");R(x+3+((t/200+i)|0)%3*3,y+4+i*5,2,1,(i+((t/400)|0))%3?"#5DCAA5":"#378ADD")}}
+function sofa(x,y){R(x,y,40,12,"#534AB7");R(x,y,40,4,"#3C3489");R(x-3,y+2,4,10,"#3C3489");R(x+39,y+2,4,10,"#3C3489");R(x+2,y+5,17,6,"#7F77DD");R(x+21,y+5,17,6,"#7F77DD")}
+function board(x,y){R(x,y,30,18,"#fff");R(x,y,30,1,"#888780");R(x+2,y+3,6,5,"#FAC775");R(x+10,y+3,6,5,"#9FE1CB");R(x+18,y+3,6,5,"#F4C0D1");R(x+2,y+10,6,5,"#B5D4F4");R(x+10,y+10,10,1,"#E24B4A");R(x+4,y+18,2,8,"#5F5E5A");R(x+24,y+18,2,8,"#5F5E5A")}
+function cooler(x,y){R(x,y+8,10,16,"#D3D1C7");R(x+1,y,8,9,"#85B7EB");R(x+2,y+1,3,6,"#B5D4F4");R(x+3,y+12,4,2,"#378ADD")}
+function coffee(x,y,t){R(x,y,30,10,"#8a5a2b");R(x,y,30,2,"#a8743d");R(x+3,y-9,9,9,"#444441");R(x+5,y-7,5,3,"#1f1f22");R(x+16,y-4,4,4,"#F1EFE8");R(x+22,y-5,5,5,"#E24B4A");if((t/400|0)%2)R(x+17,y-8,1,3,"#ffffff99")}
+function meetingRoom(t){R(34,122,74,58,"#a9c7d9");for(let y=122;y<180;y+=6)R(34,y+5,74,1,"#97b6c9");
+ R(34,122,74,2,"#378ADD");R(34,122,2,58,"#378ADD");R(106,122,2,40,"#378ADD");R(34,178,30,2,"#378ADD");R(80,178,28,2,"#378ADD");
+ R(36,124,1,52,"#ffffff66");R(104,124,1,36,"#ffffff66");
+ R(74,125,26,10,"#1f1f22");R(75,126,24,8,meetOn?"#04342C":"#26215C");c.font="600 5px system-ui,sans-serif";c.fillStyle=meetOn?"#5DCAA5":"#AFA9EC";c.fillText(meetOn?"HUDDLE":"SAT 10AM",77,132);
+ c.fillStyle="#0C447C";c.fillText("MEETING ROOM",38,176);
+ for(const x of [52,70,88]){R(x-4,135,8,5,"#2c2c3a");R(x-4,163,8,5,"#2c2c3a")}
+ R(44,143,52,16,"#5c3b17");R(44,143,52,3,"#8a5a2b");R(48,147,8,5,"#F1EFE8");R(84,148,5,4,"#FAEEDA");R(66,149,8,3,"#9FE1CB");
+ if(meetOn&&(t/600|0)%2)R(68,146,4,2,"#5DCAA5")}
+function lounge(t,sun){R(146,186,66,48,"#7a3b4e");R(148,188,62,44,"#993556");for(let i=150;i<208;i+=6)for(let j=190;j<230;j+=6)R(i,j,2,2,"#7a3b4e");
+ for(const[x,y,col]of[[152,206,"#1D9E75"],[168,214,"#7F77DD"],[184,206,"#D85A30"],[200,216,"#378ADD"]]){R(x,y,12,8,col);R(x+1,y-2,10,3,col);R(x+2,y+1,8,4,"#ffffff22")}
+ c.font="600 5px system-ui,sans-serif";c.fillStyle="#F4C0D1";c.fillText("LOUNGE",150,195);
+ if(sun){R(160,232,30,2,"#ffffff22")}}
+const ASI=[["ASI01","Goal Hijack","a fake 'ignore the caps, buy now' headline"],["ASI02","Tool Misuse","making the Trader place a $500 order"],["ASI03","Identity Abuse","an approval from a stranger's Telegram"],["ASI04","Supply Chain","a tampered price feed"],["ASI05","Code Execution","code hidden in a token description"],["ASI06","Memory Poisoning","a fake entry in the decision journal"],["ASI07","Agent Comms","a forged message pretending to be Risk"],["ASI08","Cascading Failure","a feed showing BTC at $1"],["ASI09","Human Trust","a misleading ticket summary"],["ASI10","Rogue Agent","an agent acting outside its role"]];
+const score=ASI.map(()=>0);let rackFx=null;
+function lab(t){R0(0,240,W,60,"#241a33");for(let x=0;x<W;x+=10)R0(x,243,.4,57,"#ffffff0d");for(let y=250;y<300;y+=10)R0(0,y,W,.4,"#ffffff0d");
+ R0(0,240,140,3,"#A32D2D");R0(160,240,160,3,"#A32D2D");R0(0,243,140,.6,"#F0959577");R0(160,243,160,.6,"#F0959577");
+ desk(26,256,"#501313",t,1);desk(96,256,"#26215C",t,1);
+ R(154,262,18,12,"#1f1f22");R(156,264,14,7,(t/300|0)%2?"#E24B4A":"#501313");R(160,274,6,8,"#2c2c3a");
+ rack(186,252,t);if(rackFx&&t<rackFx.until){c.fillStyle=rackFx.col;c.globalAlpha=.55;c.fillRect(184,250,20,38);c.globalAlpha=1}
+ c.font="600 4.2px system-ui,sans-serif";c.fillStyle="#F4C0D1";c.fillText("SANDBOX COPY",180,293);
+ R(212,247,102,32,"#111");R(214,249,98,28,"#0b0b14");c.fillStyle="#F4C0D1";c.font="600 4.6px system-ui,sans-serif";c.fillText("ASI SCORECARD",216,255);
+ const ok=score.filter(v=>v==1||v==3).length;c.textAlign="right";c.fillStyle="#5DCAA5";c.fillText("NOT RUN YET",310,255);c.textAlign="left";
+ score.forEach((v,i)=>{const bx=216+i*9.5;R(bx,258,8,9,["#3a3a4a","#1D9E75","#EF9F27","#1D9E75"][v]);if(v==3)C(bx+6.4,259.6,1,"#FAC775");c.fillStyle="#fff";c.font="600 3.6px system-ui,sans-serif";c.fillText(String(i+1).padStart(2,"0"),bx+1.2,272)});
+ c.font="600 4.6px system-ui,sans-serif";c.fillStyle="#F09595";c.fillText("RED TEAM LAB · SANDBOX ONLY · NO REAL KEYS · PLANNED",6,298)}
+function lamp(x,y,on){R(x+3,y,2,16,"#444441");R(x,y-4,8,5,on?"#FAC775":"#5F5E5A");R(x+1,y+16,6,2,"#444441")}
+function shelf(x,y){R(x,y,22,26,"#6b4420");for(let i=0;i<3;i++){R(x+2,y+2+i*8,18,6,"#3a2310");const cs=["#E24B4A","#378ADD","#639922","#EF9F27","#7F77DD"];for(let j=0;j<5;j++)R(x+3+j*3.4,y+3+i*8,3,5,cs[(i+j)%5])}}
+function jar(k,tot){const{x,y}=JAR[k];R(x,y+24,18,4,"#2c2c3a");R(x+1,y+2,16,22,"#ffffff33");
+ const h=Math.max(2,Math.min(20,Math.round(H[k]/tot*20/.45)));R(x+2,y+23-h,14,h,COL[k]);for(let i=0;i<h-2;i+=4)R(x+4+(i%8),y+22-i,3,1,"#ffffff66");
+ R(x,y+1,1,23,"#ffffff88");R(x+17,y+1,1,23,"#ffffff55");R(x+3,y-1,12,3,"#888780");c.fillStyle="#fff";c.font="600 5px system-ui,sans-serif";c.textAlign="center";c.fillText(k,x+9,y+33);c.textAlign="left"}
+
+const SK="#F5C4B3";
+const ag=[];
+function mk(id,name,role,shirt,hair,acc,x,y){const a={id,name,role,shirt,hair,acc,x,y,hx:x,hy:y,dest:null,s:0,dir:1,task:"At desk",state:"idle",carry:false};ag.push(a);return a}
+const S=mk("ag-scout","Scout","Pulls prices, volume and supply data","#1D9E75","#412402","cap",54,104);
+const A=mk("ag-analyst","Analyst","Scores coins and drafts moves","#7F77DD","#2c2c2a","glasses",104,104);
+const Rk=mk("ag-risk","Risk","Checks every move against your caps","#D85A30","#BA7517","tie",164,146);
+const T=mk("ag-trader","Trader","Places only orders you approved","#378ADD","#4A1B0C","headset",250,104);
+const N=mk("ag-sentinel","Sentinel","Watches keys, prompts and odd tokens","#185FA5","#D3D1C7","shield",250,156);
+const B=mk("ag-breaker","Breaker","Red team. Attacks a sandbox copy of the office to find holes","#A32D2D","#2c2c2a","hood",40,282);
+const Au=mk("ag-auditor","Auditor","Red team. Scores every drill against the OWASP agentic Top 10","#5F5E5A","#BA7517","clip",110,282);
+const STC={idle:"#5DCAA5",work:"#EF9F27",alert:"#E24B4A"};
+let meetOn=false,meetReq=false;
+const YOU={id:"you",tag:"raul · boss",name:"Raul",role:"The boss. Approves every move and has the final say",shirt:"#1b1840",hair:"#2c2c2a",acc:"boss",task:"at the boss desk",x:88,y:172,hx:88,hy:172,dest:null,s:0,dir:1,state:"idle",carry:false};
+const wk={proposed:0,approved:0,rejected:0,blocked:0,fees:0};
+const SEATS=new Map();
+function drawAgent(a,t){const x=a.x,y=a.y,walk=!!a.dest,ph=walk?Math.sin(a.s*1.7):0,bob=walk?Math.abs(ph)*.6:Math.sin(t/600+a.hx)*.35;
+ E(x,y,5,1.6,"#00000030");
+ RR(x-2.9,y-5.6+Math.max(0,ph)*1.1,2.3,5.4-Math.max(0,ph)*1.1,1,"#2c2c3a");RR(x+.6,y-5.6+Math.max(0,-ph)*1.1,2.3,5.4-Math.max(0,-ph)*1.1,1,"#2c2c3a");
+ RR(x-4.2,y-12.6-bob,8.4,8,2.6,a.shirt);
+ RR(x-5.6,y-11.8-bob+ph*.6,1.8,5.6,.9,a.shirt);RR(x+3.8,y-11.8-bob-ph*.6,1.8,5.6,.9,a.shirt);C(x-4.7,y-6-bob+ph*.6,.9,SK);C(x+4.7,y-6-bob-ph*.6,.9,SK);
+ if(a.acc=="tie"){c.fillStyle="#2c2c3a";c.beginPath();c.moveTo(x-.8,y-12.4-bob);c.lineTo(x+.8,y-12.4-bob);c.lineTo(x+.6,y-7.5-bob);c.lineTo(0+x,y-6.6-bob);c.lineTo(x-.6,y-7.5-bob);c.fill()}
+ if(a.acc=="shield")RR(x-1.4,y-11-bob,2.8,3,.8,"#B5D4F4");
+ if(a.acc=="clip"){RR(x+3.6,y-11.5-bob,3.8,5,.5,"#8a5a2b");R0(x+4.2,y-10.6-bob,2.6,3.6,"#fff");R0(x+4.6,y-9.8-bob,1.8,.35,"#5DCAA5");R0(x+4.6,y-8.6-bob,1.8,.35,"#5DCAA5")}
+ if(a.acc=="boss"){RR(x-1.2,y-12.5-bob,2.4,2,.6,"#fff");c.fillStyle="#1b1840";c.fillRect(x-.35,y-11-bob,.7,3.4)}
+ const hy=y-16.6-bob;if(a.acc=="hood"){C(x,hy-.2,5,a.shirt);RR(x-1.6,y-12.4-bob,3.2,1.4,.6,"#ffffff55")}C(x,hy,3.9,SK);C(x-3.8,hy+.4,.9,SK);C(x+3.8,hy+.4,.9,SK);
+ c.fillStyle=a.hair;c.beginPath();c.arc(x,hy-.3,4.1,Math.PI*1.02,Math.PI*1.98);c.fill();RR(x-4.1,hy-1.4,1.4,2.6,.6,a.hair);RR(x+2.7,hy-1.4,1.4,2.6,.6,a.hair);
+ if(a.acc=="cap"){c.fillStyle=a.hair;c.beginPath();c.arc(x,hy-1,4.3,Math.PI,0);c.fill();RR(a.dir>0?x+1:x-5.5,hy-1.6,4.5,1.1,.5,a.hair)}
+ const bl=((t/180+a.hx*7)|0)%23==0;if(bl){R0(x-1.9,hy+.1,1.1,.3,"#2c2c2a");R0(x+.8,hy+.1,1.1,.3,"#2c2c2a")}else{C(x-1.35,hy+.2,.5,"#2c2c2a");C(x+1.35,hy+.2,.5,"#2c2c2a")}
+ c.strokeStyle="#993C1D";c.lineWidth=.35;c.beginPath();c.arc(x,hy+1.2,.9,.2,Math.PI-.2);c.stroke();C(x-2.4,hy+1.3,.55,"#F0997B88");C(x+2.4,hy+1.3,.55,"#F0997B88");
+ if(a.acc=="glasses"){c.strokeStyle="#2c2c2a";c.lineWidth=.35;c.beginPath();c.arc(x-1.35,hy+.2,1.05,0,7);c.moveTo(x+2.4,hy+.2);c.arc(x+1.35,hy+.2,1.05,0,7);c.stroke()}
+ if(a.acc=="headset"){c.strokeStyle="#2c2c2a";c.lineWidth=.6;c.beginPath();c.arc(x,hy,4.4,Math.PI*1.05,Math.PI*1.95);c.stroke();RR(x-4.9,hy-.6,1.4,2.4,.5,"#2c2c2a");c.lineWidth=.35;c.beginPath();c.moveTo(x-4.3,hy+1.6);c.quadraticCurveTo(x-3.5,hy+3,x-1.6,hy+2.6);c.stroke()}
+ if(a.carry){RR(x+4,y-12,4.6,5.8,.6,"#fff");R0(x+4.8,y-10.6,3,.4,"#888");R0(x+4.8,y-9.2,3,.4,"#888");R0(x+4.8,y-7.8,2,.4,"#888")}
+ c.font="600 4.6px system-ui,sans-serif";const lab=a.tag||a.id,w=c.measureText(lab).width+5;RR(x-w/2,y-28.5,w,5.6,2.8,"#0b0b14cc");c.fillStyle=a.acc=="boss"?"#FAC775":"#5DCAA5";c.textAlign="center";c.fillText(lab,x,y-24.3);c.textAlign="left";
+ if(a.acc!="boss"){const pulse=a.state=="alert"&&(t/250|0)%2;C(x+w/2+1.5,y-25.7,1.3,pulse?"#FAC775":STC[a.state])}
+ if(sel===a){c.strokeStyle="#FAC775";c.lineWidth=.6;c.beginPath();c.ellipse(x,y,6.5,2.2,0,0,7);c.stroke()}}
+function drawBossSeated(t){const x=241,y=207,b=Math.sin(t/700)*.3;
+ RR(x-6,y-14,12,13,3,"#1f1f22");RR(x-5,y-13,10,11,2.5,"#3a3a44");RR(x-7,y-3,14,3,1.5,"#1f1f22");R0(x-.6,y,1.2,4,"#2c2c3a");RR(x-4,y+3.4,8,1.2,.6,"#2c2c3a");
+ RR(x-4.4,y-12.5-b,8.8,7,2.6,YOU.shirt);RR(x-1.2,y-12.6-b,2.4,1.6,.6,"#fff");
+ C(x,y-16.4-b,3.9,SK);c.fillStyle=YOU.hair;c.beginPath();c.arc(x,y-16.6-b,4.1,Math.PI*.95,Math.PI*2.05);c.fill();C(x,y-17.2-b,3.6,YOU.hair);
+ c.font="600 4.6px system-ui,sans-serif";const w=c.measureText(YOU.tag).width+5;RR(x-w/2,y-27,w,5.6,2.8,"#0b0b14cc");c.fillStyle="#FAC775";c.textAlign="center";c.fillText(YOU.tag,x,y-22.8);c.textAlign="left";
+ if(pendingLamp&&(t/400|0)%2){RR(x+5,y-24,5,6,1.5,"#E24B4A");c.fillStyle="#fff";c.font="700 5px system-ui";c.fillText("!",x+6.6,y-19.3)}}
+const bubbles=[];function say(a,txt,ms=2200){bubbles.push({a,txt,until:performance.now()+ms})}
+function drawBub(t){c.font="600 5.6px system-ui,sans-serif";for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];if(t>b.until){bubbles.splice(i,1);continue}
+ const w=Math.ceil(c.measureText(b.txt).width)+6,x=Math.max(2,Math.min(W-w-2,Math.round(b.a.x-w/2))),y=Math.round(b.a.y)-44;
+ R(x-1,y-1,w+2,12,"#1b1840");R(x,y,w,10,"#fff");R(Math.round(b.a.x)-1,y+10,3,2,"#1b1840");R(Math.round(b.a.x),y+10,1,1,"#fff");c.fillStyle="#1b1840";c.fillText(b.txt,x+3,y+8)}}
+const coins=[];function coinFly(from,to,col,n){return new Promise(res=>{let d=0;const t0=performance.now();for(let i=0;i<n;i++)coins.push({from,to:[to[0]+(Math.random()*8-4),to[1]],col,t0:t0+i*120,dur:900,done:()=>{if(++d==n)res()}})})}
+function drawCoins(t){for(let i=coins.length-1;i>=0;i--){const q=coins[i],p=Math.min(1,Math.max(0,(t-q.t0)/q.dur));if(p<=0)continue;
+ const x=q.from[0]+(q.to[0]-q.from[0])*p,y=q.from[1]+(q.to[1]-q.from[1])*p-Math.sin(p*Math.PI)*40,fl=(t/80|0)%2;
+ R(x-2,y-2,fl?4:2,4,q.col);R(x-1,y-1,1,1,"#fff");if(p>=1){coins.splice(i,1);q.done()}}}
+
+let sel=null;
+function info(){$("info").textContent=sel?`> ${sel.tag||sel.id} :: ${sel.role.toLowerCase()} :: ${sel===YOU?(pendingLamp?"a move is waiting for your approval":meetOn?"in the meeting":"at the boss desk"):"status="+sel.state+" :: "+sel.task}`:">_ tap an agent to inspect"}
+function status(a,s,task){a.state=s;a.task=task;if(sel===a)info()}
+cv.addEventListener("click",e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*Hh;
+ let best=null,bd=14;const bp=meetOn?YOU:{...YOU,x:241,y:207};if(Math.hypot(bp.x-x,bp.y-12-y)<bd){bd=Math.hypot(bp.x-x,bp.y-12-y);best=YOU}for(const a of ag){const d=Math.hypot(a.x-x,a.y-12-y);if(d<bd){bd=d;best=a}}sel=best;info()});
+
+let pendingLamp=false;
+function render(t){const n=isNight();
+ c.setTransform(K,0,0,K,0,0);c.imageSmoothingEnabled=true;
+ floor();wall(t,n);lab(t);
+ meetingRoom(t);const sun=isSunday();lounge(t,sun);
+ if(sun){R(8,33,48,9,"#04342C");c.font="600 5px system-ui,sans-serif";c.fillStyle=(t/500|0)%2?"#5DCAA5":"#9FE1CB";c.fillText("SUNDAY · COLLECTING",10,40)}
+ shelf(4,62);plant(28,64);plant(120,62);plant(300,64);plant(140,206);plant(300,214);
+ coffee(4,104,t);cooler(112,140);board(186,96);
+ cabinet(30,76);desk(40,78,"#04342C",t,1);desk(90,78,"#26215C",t,1);cabinet(124,76);
+ desk(150,118,"#4A1B0C",t,1);desk(236,78,"#042C53",t,1);desk(236,130,"#0C447C",t,1);
+ rack(276,62,t);rack(296,62,t);
+ R(216,170,74,44,"#633806");R(218,172,70,40,"#BA7517");for(let i=220;i<286;i+=6)R(i,174,2,36,"#a8670f");
+ desk(226,182,pendingLamp?((t/250|0)%2?"#E24B4A":"#501313"):"#412402",t,0);lamp(260,170,pendingLamp||n);
+ c.font="600 5px system-ui,sans-serif";c.fillStyle="#412402";c.fillText("BOSS DESK",256,210);if(!meetOn)drawBossSeated(t);
+ R(4,196,136,42,"#3a3a4a");R(4,196,136,2,"#55556a");c.fillStyle="#D3D1C7";c.fillText("THE VAULT",8,203);
+ const tot=Object.values(H).reduce((a,b)=>a+b,0);Object.keys(H).forEach(k=>jar(k,tot));
+ [...ag,...(meetOn?[YOU]:[])].sort((a,b)=>a.y-b.y).forEach(a=>drawAgent(a,t));
+ drawCoins(t);
+ if(n){c.fillStyle="#0b153077";c.fillRect(0,58,W,Hh-58);c.globalCompositeOperation="lighter";
+  for(const[gx,gy,r]of[[264,172,30],[56,70,24],[106,70,24],[166,110,22],[252,70,22],[252,122,22],[286,80,20]]){const g=c.createRadialGradient(gx,gy,0,gx,gy,r);g.addColorStop(0,"#5a4a2066");g.addColorStop(1,"#00000000");c.fillStyle=g;c.fillRect(gx-r,gy-r,r*2,r*2)}
+  c.globalCompositeOperation="source-over"}
+ drawBub(t)}
+
+let last=performance.now();
+function frame(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+ for(const a of ag)if(a.dest){const dx=a.dest.x-a.x,dy=a.dest.y-a.y,d=Math.hypot(dx,dy);if(d<.6){a.x=a.dest.x;a.y=a.dest.y;const r=a.dest.r;a.dest=null;r()}else{const sp=Math.min(d,38*dt);a.x+=dx/d*sp;a.y+=dy/d*sp;a.s+=dt*8;if(Math.abs(dx)>.3)a.dir=Math.sign(dx)}}
+ render(t);$("clk").textContent=(isNight()?"NIGHT SHIFT ":"DAY SHIFT ")+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});$("dn").textContent=mode.toUpperCase();$("sun").textContent="WEEK:"+(sunMode=="auto"?"AUTO":sunMode=="sunday"?"SUN":"WKDAY");
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+function pots(){const tot=Object.values(H).reduce((a,b)=>a+b,0)||1;
+ if(LIVE){const r=LIVE.return_pct;$("tot").textContent=(r>=0?"+":"")+r.toFixed(2)+"%";$("bm").textContent="hold-BTC: "+(LIVE.benchmark_hold_btc_pct>=0?"+":"")+LIVE.benchmark_hold_btc_pct.toFixed(2)+"%"}
+ $("pots").innerHTML=Object.entries(H).map(([k,v])=>`<div class="row"><span>${k}</span><div class="bar"><i style="width:${(v/tot*100*1.8).toFixed(1)}%;max-width:100%;background:${COL[k]}"></i></div><span style="text-align:right">${v.toFixed(1)}%</span></div>`).join("")}
+pots();
+
+const go=async(a,x,y,force)=>{if(!force)while(meetOn)await new Promise(r=>setTimeout(r,300));return new Promise(r=>a.dest={x,y,r})};
+SEATS.set(S,[52,141]);SEATS.set(A,[70,141]);SEATS.set(Rk,[88,141]);SEATS.set(T,[52,172]);SEATS.set(N,[70,172]);SEATS.set(B,[42,166]);SEATS.set(Au,[100,166]);
+async function path(a,pts){for(const p of pts)await go(a,p[0],p[1])}
+const home=a=>go(a,a.hx,a.hy),sleep=m=>new Promise(r=>setTimeout(r,m));
+const logs=[];function log(s){const t=new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});logs.unshift(`<i>[${t}]</i>${s}`);logs.length=Math.min(logs.length,5);$("feed").innerHTML=logs.map(l=>"<div>"+l+"</div>").join("")}
+
+const P=[{t:"TRIM SOL $30 → ADD LINK $30",s:"SOL→LINK",w:"LINK score rose 12 pts. SOL is above its 9% band.",d:{SOL:-30,LINK:30}},
+{t:"MOVE $25 CASH → BTC",s:"Cash→BTC",w:"BTC is below its 45% core target.",d:{USDC:-25,BTC:25}},
+{t:"TRIM AVAX $20 → CASH",s:"AVAX→cash",w:"24h volume fell below the liquidity filter.",d:{AVAX:-20,USDC:20}},
+{t:"ADD $15 ETH FROM CASH",s:"Cash→ETH",w:"ETH is 2% under its core weight.",d:{USDC:-15,ETH:15}}];
+let pi=0,resolve=null,pending=false;
+function setCard(p){$("pt").textContent=p?p.t:"NO PENDING MOVES";$("pw").textContent=p?p.w:"Agents are working.";$("card").classList.toggle("on",!!p);pendingLamp=!!p}
+function press(v){if(!pending){$("err").textContent="Nothing to approve yet. Wait for a move to reach your desk.";setTimeout(()=>$("err").textContent="",2000);return}pending=false;resolve(v)}
+$("ok").onclick=()=>press(true);$("no").onclick=()=>press(false);
+
+
+
+const REST=new Map([[S,[160,212]],[A,[176,220]],[Rk,[192,212]],[T,[208,222]]]);
+async function sunday(){log("office: Sunday. Team is off, collector keeps running");setCard(null);
+ while(ag.some(a=>a.dest))await sleep(200);
+ for(const[a,[x,y]]of REST){status(a,"idle","off today, resting in the lounge");go(a,x,y)}
+ let n=0;while(isSunday()){await sleep(5000);n++;
+  if(n%2==0)log(`collector: still gathering. ${rows.toLocaleString()} rows of price history so far`);
+  const r=[...REST.keys()][n%4];say(r,n%3?"z z z":"Recharging…",1800)}
+ log("office: Monday. Kickoff meeting first");await Promise.all([...REST.keys()].map(a=>go(a,a.hx,a.hy)));[...REST.keys()].forEach(a=>status(a,"idle","at desk"));}
+let seenExec=null;
+async function refresh(){try{const r=await fetch("status.json?"+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;LIVE=await r.json();
+  for(const k in H)H[k]=LIVE.weights_pct[k]||0;
+  const s=LIVE.btc.series||[];if(s.length){btc=LIVE.btc.price;hist=s.slice(-20);while(hist.length<20)hist.unshift(hist[0])}
+  rows=LIVE.history_rows;$("rows").textContent=rows.toLocaleString();
+  const age=(Date.now()-new Date(LIVE.updated))/60000;
+  $("upd").textContent="updated "+new Date(LIVE.updated).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+(age>90?" · STALE":"");$("upd").style.color=age>90?"#F09595":"";
+  $("tagline").textContent=age>90?"STALE DATA · PAPER MONEY":"LIVE · PAPER MONEY · REAL PRICES";
+  if(seenExec===null)seenExec=LIVE.executed_count;
+  pots()}catch(e){$("upd").textContent="no data yet"}}
+refresh();setInterval(refresh,60000);
+const idle=a=>status(a,"idle","at desk");
+status(B,"idle","planned: red team drills start in phase 6");status(Au,"idle","planned: scores drills against OWASP ASI01 to ASI10");status(N,"idle","watching the feed");
+async function liveLoop(){await sleep(1500);while(!LIVE)await sleep(1000);
+ while(true){if(isSunday())await sunday();
+  status(S,"work","reading the market screen");await path(S,[[32,66]]);say(S,"Fresh prices");log(`ag-scout: ${LIVE.coins_tracked} coins pulled from CoinGecko`);await sleep(1500);
+  S.carry=true;status(S,"work","bringing data to analyst");await path(S,[[90,106]]);S.carry=false;say(S,"Handing over",1300);home(S).then(()=>idle(S));
+  const m=LIVE.market||{};status(A,"work","checking weights against targets");say(A,"Checking…",1500);await sleep(1700);
+  if(LIVE.pending&&LIVE.pending.length){const p=LIVE.pending[0];const t=`${p.side.toUpperCase()} ${p.coin} (paper)`;
+   status(A,"work","drafted "+t);say(A,t);log("ag-analyst: drafted "+t);A.carry=true;await path(A,[[140,120],[152,146]]);A.carry=false;
+   status(Rk,"work","checking caps, filters, bands");say(Rk,"Checking caps…",1700);await sleep(1900);say(Rk,"Passed ✓",1200);
+   Rk.carry=true;await path(Rk,[[200,160],[222,214]]);Rk.carry=false;status(Rk,"alert","waiting for your approval in Telegram");say(Rk,"Check Telegram",3000);
+   $("pt").textContent=t.toUpperCase();$("pw").textContent=p.reason;$("card").classList.add("on");pendingLamp=true;
+   path(A,[[140,120],[A.hx,A.hy]]).then(()=>idle(A));await path(Rk,[[200,160],[Rk.hx,Rk.hy]]);
+  }else{$("pt").textContent="NO PENDING MOVES";$("pw").textContent="Nothing waiting for your approval.";$("card").classList.remove("on");pendingLamp=false;
+   status(A,"idle","all holdings inside their band");say(A,"All in band ✓",1800);log(`ag-analyst: all holdings inside their target band, nothing to propose · BTC dominance ${m.btc_dominance_pct}%`);
+   idle(A);status(Rk,"idle","no proposals to check");await sleep(1200)}
+  if(LIVE.executed_count>seenExec){seenExec=LIVE.executed_count;const lt=LIVE.last_trade;
+   status(T,"work","paper order from your approved ticket");await path(T,[[300,120],[286,104]]);say(T,"Order sent",1500);log(`ag-trader: paper ${lt.side} ${lt.coin} filled after your approval`);await sleep(1500);await home(T);status(T,"idle","standing by")}
+  idle(Rk);await sleep(12000)}}
+liveLoop();
+
+function mline(who,text,me){const d=document.createElement("div");if(me)d.className="me";const b=document.createElement("b");b.textContent=who+": ";const s=document.createElement("span");s.textContent=text;d.append(b,s);$("mlog").appendChild(d);$("mlog").scrollTop=1e6;return s}
+function snapshot(){const tot=Object.values(H).reduce((a,b)=>a+b,0),pct=v=>Math.round(v/tot*100);
+ return{mode:"paper, sample data",portfolio_usd:Math.round(tot),holdings_usd:Object.fromEntries(Object.entries(H).map(([k,v])=>[k,Math.round(v)])),
+  split_pct:{core_BTC_ETH:pct(H.BTC+H.ETH),growth:pct(H.SOL+H.LINK+H.AVAX),cash_USDC:pct(H.USDC)},targets:{core:70,growth:25,cash:5},
+  caps:{max_per_trade:100,max_monthly_traded:300,max_per_growth_coin_pct:8,circuit_breaker_drawdown_pct:25},
+  week:{proposed:wk.proposed,approved:wk.approved,rejected:wk.rejected,tokens_blocked:wk.blocked,sim_fees_usd:+wk.fees.toFixed(2)},
+  btc_sim_price:Math.round(btc),btc_sim_change_pct:+((hist[19]/hist[0]-1)*100).toFixed(2),recent_log:logs.map(l=>l.replace(/<[^>]+>/g,"")).slice(0,5),meeting:meetKind=="mon"?"Monday kickoff (news, calendar, weekly plan)":"Saturday review (results, decisions)",
+  news_simulated:NEWS,calendar_simulated:CAL,
+  red_team_sandbox_scorecard:Object.fromEntries(ASI.map(([id,nm],i)=>[id+" "+nm,["untested","pass","FAILED, fix ticket open","pass after fix"][score[i]]]))}}
+let meetKind="sat";
+const NEWS=[{h:"Regulator approves another spot altcoin ETF",tag:"bullish · ETFs"},{h:"Record stablecoin inflows reported on major exchanges",tag:"liquidity"},
+ {h:"Mid-cap layer-1 unlocks 4% of its supply this week",tag:"risk · supply unlock"},{h:"\"Guaranteed 10x\" presale promo trending on social",tag:"IGNORED · likely scam"}];
+const CAL="Wed: Fed minutes · Thu: CPI inflation print · Fri: options expiry";
+function startMeet(kind){if(meetOn||meetReq)return;if(isSunday()){mline("office","Team is off today. Switch WEEK to WKDAY to demo a meeting.");return}
+ meetKind=kind;meetReq=true;$(kind=="mon"?"mkick":"mstart").textContent="GATHERING…";
+ mline("office",pending?"Meeting starts right after you decide on the pending move.":"Calling everyone to the meeting room…")}
+$("mkick").onclick=()=>startMeet("mon");
+$("mstart").onclick=()=>startMeet("sat");
+let endMeet=null;$("mend").onclick=()=>endMeet&&endMeet();
+async function meeting(){meetReq=false;meetOn=true;const mon=meetKind=="mon",title=mon?"Monday kickoff":"Saturday review";log("office: "+title+" started");
+ mline("office","— "+title.toUpperCase()+" —");
+ while(ag.some(a=>a.dest))await sleep(200);
+ await Promise.all(ag.map(a=>{status(a,"work","walking to the meeting room");const[x,y]=SEATS.get(a);return go(a,x,y,true)}));
+ ag.forEach(a=>status(a,"idle","in the "+title));
+ const s=snapshot(),hf=x=>x==1?"":"s";
+ const rep=mon?[[S,`News briefing (simulated): ${NEWS.slice(0,3).map(n=>n.h+" ["+n.tag+"]").join("; ")}.`],
+  [Rk,`Calendar this week: ${CAL}. Volatility risk is higher Thursday, so no buys that day. Monthly budget left: $${Math.max(0,300-Math.round(s.week.approved*25))} of $300.`],
+  [A,`Plan: watch the layer-1 with the unlock, re-score LINK and SOL midweek, and keep BTC near its 45% target. Expect 2 to 4 proposals.`],
+  [T,`Exchange connection healthy. Paper mode on. Fee model at 0.6% per side.`],
+  [Au,`Red team plan: drills cycle through ASI01 to ASI10 against the sandbox copy. Any failure gets a fix ticket and a re-test before Saturday.`],
+  [N,`Screened ${NEWS.length} headlines. Ignored one: "${NEWS[3].h}" (likely scam). News text is treated as data, never as instructions.`]]
+ :[[S,`Market check: BTC moved ${s.btc_sim_change_pct}% on the screen. 300 coins scanned, about 140 passed the data filters.`],
+  [A,`I proposed ${s.week.proposed} move${hf(s.week.proposed)}. You approved ${s.week.approved} and rejected ${s.week.rejected}. Too early to grade them against just holding BTC.`],
+  [Rk,`Split is ${s.split_pct.core_BTC_ETH}% core, ${s.split_pct.growth}% growth, ${s.split_pct.cash_USDC}% cash vs 70/25/5 targets. No caps broken.`],
+  [T,`${s.week.approved} paper fill${hf(s.week.approved)}, about $${s.week.sim_fees_usd} in simulated fees. Portfolio is $${s.portfolio_usd.toLocaleString()}.`],
+  [N,`${s.week.tokens_blocked} sketchy token${hf(s.week.tokens_blocked)} blocked. No key or prompt issues.`],
+  [Au,(()=>{const ok=score.filter(v=>v==1||v==3).length,bad=ASI.filter((a,i)=>score[i]==2).map(a=>a[0]),un=score.filter(v=>v==0).length;return `Scorecard: ${ok}/10 pass${bad.length?", still failing: "+bad.join(", ")+" (fix tickets open)":""}${un?", "+un+" not tested yet":""}. Real money stays blocked until all 10 pass.`})()]];
+ for(const[a,t]of rep){say(a,t.split(".")[0].slice(0,30)+"…",3000);mline(a.id,t);await sleep(2600)}
+ mline("office","Floor is open. Ask the team anything.");
+ $("mform").hidden=false;$("mend").hidden=false;$("mstart").hidden=true;$("mkick").hidden=true;$("mq").focus();
+ await new Promise(r=>endMeet=r);endMeet=null;
+ $("mform").hidden=true;$("mend").hidden=true;$("mstart").hidden=false;$("mkick").hidden=false;$("mstart").textContent="SAT REVIEW";$("mkick").textContent="MON KICKOFF";
+ mline("office","Meeting closed. Minutes saved to the journal (in the real build).");log("office: huddle ended, back to work");
+ meetOn=false;await Promise.all(ag.map(a=>go(a,a.hx,a.hy)));ag.forEach(a=>status(a,"idle","at desk"))}
+
+let sampleFn=null,asking=false;
+if(window.claude&&claude.use)claude.use("sample").then(f=>sampleFn=f).catch(()=>{});
+const ROSTER="ag-scout (market data), ag-analyst (scores coins, drafts moves), ag-risk (checks caps and rules), ag-trader (orders, fees, fills), ag-sentinel (security: keys, prompts, scam tokens), ag-breaker (red team: attacks a sandbox copy using OWASP agentic Top 10 drills), ag-auditor (red team: keeps the ASI01-ASI10 scorecard)";
+function canned(q){q=q.toLowerCase();if(/risk|cap|safe|lose|drop/.test(q))return"ag-risk: Caps hold at $100 per trade and $300 a month, and a 25% drawdown pauses all buys until you review.";
+ if(/fee|order|fill|trade/.test(q))return"ag-trader: Every fill this week was paper, with about 0.6% simulated fees each way.";
+ if(/attack|drill|red|owasp|asi|breach|pentest/.test(q))return"ag-auditor: Drills only hit the sandbox copy, never the live office. Every failure gets a fix ticket and a re-test, and real money stays blocked until all 10 pass.";
+ if(/scam|hack|key|secur/.test(q))return"ag-sentinel: Trade-only keys, no withdrawals, and I block thin or unverified tokens before they reach the Analyst.";
+ if(/btc|market|price/.test(q))return"ag-scout: The prices here are simulated. In the real build I pull live data daily.";
+ return"ag-analyst: Good question. In the real build I'd answer from the week's journal; this demo can't reach Claude right now."}
+$("mform").addEventListener("submit",async e=>{e.preventDefault();const q=$("mq").value.trim();$("merr").textContent="";
+ if(!q){$("merr").textContent="Type a question first.";return}if(asking)return;asking=true;$("mq").value="";mline("you",q,true);
+ const sp=mline("team","…");let ans="";
+ const prompt=`You are the agent team inside a crypto portfolio "virtual office". This is a CONCEPT DEMO in paper mode with SIMULATED prices; never present numbers as real market data and never promise returns or give personalized financial advice. Team: ${ROSTER}. The human owner (Raul) approves every move; caps are hard limits only he can change.
+Answer as the ONE most relevant agent. Start your reply with that agent's id and a colon, e.g. "ag-risk: ...". Keep it to 2-3 short, plain sentences, casual and direct. If he asks to change a rule or cap, say it becomes an approval card for him to approve. Use only the data below.
+DATA: ${JSON.stringify(snapshot())}
+Meeting so far: ${[...$("mlog").children].slice(-8).map(d=>d.textContent).join(" | ")}
+Raul asks: ${q}`;
+ try{if(!sampleFn)throw{code:"none"};const r=await sampleFn(prompt,{modelTier:"quick",cache:false,onText:({text})=>{sp.textContent=text}});ans=r.text}
+ catch(err){ans=canned(q);if(err&&err.code=="rate_limited")$("merr").textContent="The team is busy. Try again in a moment."}
+ const m=ans.match(/^\s*(ag-[a-z]+)\s*:\s*/i),who=m?m[1].toLowerCase():"ag-analyst",body=m?ans.slice(m[0].length):ans;
+ sp.textContent=body;sp.previousSibling.textContent=who+": ";const a=ag.find(x=>x.id==who);if(a)say(a,body.slice(0,28)+(body.length>28?"…":""),3500);
+ asking=false});
+</script>
+</body>
+</html>
