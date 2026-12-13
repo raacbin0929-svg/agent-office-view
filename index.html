@@ -64,7 +64,7 @@ const ADJ={x:0,y:0};
 
 const H={BTC:0,ETH:0,SOL:0,LINK:0,AVAX:0,DOT:0,CASH:0};let LIVE=null;
 const COL={BTC:"#EF9F27",ETH:"#7F77DD",SOL:"#D4537E",LINK:"#378ADD",AVAX:"#E24B4A",DOT:"#E6007A",CASH:"#639922"};
-const JAR={};Object.keys(H).forEach((k,i)=>JAR[k]={x:6+i*18,y:206});
+const JAR={};Object.keys(H).forEach((k,i)=>JAR[k]={x:6+i*18,y:202});
 
 let mode="auto";try{mode=localStorage.getItem("officepx-mode")||"auto"}catch(e){}
 const isNight=()=>mode=="auto"?(h=>h<6||h>=18)(new Date().getHours()):mode=="night";
@@ -196,7 +196,7 @@ function render(t){const n=isNight();
  c.setTransform(K,0,0,K,0,0);c.imageSmoothingEnabled=true;
  floor();wall(t,n);lab(t);
  meetingRoom(t);const sun=isSunday();lounge(t,sun);
- if(sun){R(8,33,48,9,"#04342C");c.font="600 5px system-ui,sans-serif";c.fillStyle=(t/500|0)%2?"#5DCAA5":"#9FE1CB";c.fillText("SUNDAY · COLLECTING",10,40)}
+ if(sun){R(8,33,48,9,"#04342C");c.font="600 5px system-ui,sans-serif";c.fillStyle=(t/500|0)%2?"#5DCAA5":"#9FE1CB";c.font="600 4.2px system-ui,sans-serif";c.fillText("SUN · COLLECTING",10,40)}
  shelf(4,62);plant(28,64);plant(120,62);plant(300,64);plant(140,206);plant(300,214);
  coffee(4,104,t);cooler(112,140);board(186,96);
  cabinet(30,76);desk(40,78,"#04342C",t,1);desk(90,78,"#26215C",t,1);cabinet(124,76);
@@ -205,7 +205,7 @@ function render(t){const n=isNight();
  R(216,170,74,44,"#633806");R(218,172,70,40,"#BA7517");for(let i=220;i<286;i+=6)R(i,174,2,36,"#a8670f");
  desk(226,182,pendingLamp?((t/250|0)%2?"#E24B4A":"#501313"):"#412402",t,0);lamp(260,170,pendingLamp||n);
  c.font="600 5px system-ui,sans-serif";c.fillStyle="#412402";c.fillText("BOSS DESK",256,210);if(!meetOn)drawBossSeated(t);
- R(4,196,136,42,"#3a3a4a");R(4,196,136,2,"#55556a");c.fillStyle="#D3D1C7";c.fillText("THE VAULT",8,203);
+ R(4,190,136,48,"#3a3a4a");R(4,190,136,2,"#55556a");c.fillStyle="#D3D1C7";c.fillText("THE VAULT",8,198);
  const tot=Object.values(H).reduce((a,b)=>a+b,0);Object.keys(H).forEach(k=>jar(k,tot));
  [...ag,...(meetOn?[YOU]:[])].sort((a,b)=>a.y-b.y).forEach(a=>drawAgent(a,t));
  drawCoins(t);
