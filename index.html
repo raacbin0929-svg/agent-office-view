@@ -29,7 +29,7 @@ button{font:inherit;cursor:pointer}
 <div id="info">&gt;_ tap an agent to inspect</div></div>
 
 <style>.feed{background:var(--panel);margin:14px 0;padding:10px 12px;min-height:110px;font-size:14px;box-shadow:6px 6px 0 rgba(0,0,0,.35)}.feed div{color:var(--mut)}.feed div:first-child{color:var(--green)}.feed i{font-style:normal;color:#7f77dd;margin-right:6px}</style>
-<div class="feed" id="feed"><div>&gt; booting office…</div></div>
+<div class="feed" id="feed"><div>&gt; booting office…</div></div><div class="feed" id="rfeed" style="max-height:340px;overflow:auto"><div style="color:#9FE1CB;margin-bottom:4px">REAL ACTIVITY (who did what, newest first)</div><div id="rflags"></div><div id="rlist">loading…</div></div>
 
 <style>.meet{background:var(--panel);margin:0 0 14px;padding:10px 12px;box-shadow:6px 6px 0 rgba(0,0,0,.35)}.mh{font:700 13px system-ui,sans-serif;color:#FAC775;display:flex;justify-content:space-between;gap:8px}.mh span{font:12px system-ui,sans-serif;color:var(--mut)}
 #mlog{max-height:260px;overflow-y:auto;font-size:14px;margin:8px 0}#mlog div{margin:4px 0;color:#e8e6f5}#mlog b{color:#5DCAA5;font-weight:400}#mlog .me b{color:#FAC775}
@@ -47,7 +47,7 @@ button{font:inherit;cursor:pointer}
 
 <style>.pots{background:var(--panel);margin-top:14px;padding:10px 12px;box-shadow:6px 6px 0 rgba(0,0,0,.35)}.pots h3{font:12px system-ui,sans-serif;color:var(--mut);margin:0 0 6px;font-weight:400}.row{display:grid;grid-template-columns:52px 1fr 62px;gap:8px;align-items:center;font-size:14px;margin:4px 0}.bar{height:12px;background:#2e2a63}.bar i{display:block;height:100%;transition:width .6s}.note{font-size:13px;color:#d7efe9;margin-top:14px;line-height:1.3}</style>
 <div class="pots"><h3>THE VAULT · % OF PAPER PORTFOLIO</h3><div id="pots"></div></div>
-<p class="note">Live view. Prices are real (<a href="https://www.coingecko.com" style="color:#9FE1CB">Data by CoinGecko</a>), money is paper only, and no orders exist. Agents walking around is a demo animation; the numbers, proposals and the vault are real. The red team lab has not run any drills yet. Approvals happen only in Telegram.</p>
+<p class="note">Live view. Prices are real (<a href="https://www.coingecko.com" style="color:#9FE1CB">Data by CoinGecko</a>), money is paper only, and no orders exist. The activity feed is real, written by the agents as they work. Agents walking around is a demo animation; the numbers, proposals and the vault are real. The red team lab has not run any drills yet. Approvals happen only in Telegram.</p>
 </div>
 
 <script>
@@ -260,7 +260,15 @@ async function refresh(){try{const r=await fetch("status.json?"+Date.now(),{cach
   $("upd").textContent="updated "+new Date(LIVE.updated).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+(age>90?" · STALE":"");$("upd").style.color=age>90?"#F09595":"";
   $("tagline").textContent=age>90?"STALE DATA · PAPER MONEY":"LIVE · PAPER MONEY · REAL PRICES";
   if(seenExec===null)seenExec=LIVE.executed_count;
-  pots()}catch(e){$("upd").textContent="no data yet"}}
+  renderFeed();pots()}catch(e){$("upd").textContent="no data yet"}}
+const AG={Analyst:"#7F77DD","Risk Officer":"#EF9F27",Sentinel:"#E24B4A",Trader:"#639922",GM:"#5DCAA5",You:"#FFFFFF",Office:"#9a9a9a"};
+function renderFeed(){const box=$("rlist");box.textContent="";const f=LIVE.feed||[];
+ const fl=$("rflags");fl.textContent="";(LIVE.flags||[]).forEach(x=>{const d=document.createElement("div");d.style.color="#F0997B";d.textContent="⚑ "+x;fl.appendChild(d)});
+ if(!f.length){box.textContent="No activity yet. The first entries appear after the next run.";return}
+ f.forEach(e=>{const d=document.createElement("div");d.style.cssText="margin:3px 0;color:#c8c6bd";
+  const t=document.createElement("i");t.style.cssText="font-style:normal;color:#7f77dd;margin-right:6px";t.textContent=new Date(e.t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  const a=document.createElement("b");a.style.color=AG[e.agent]||"#ccc";a.textContent=e.agent+": ";
+  const x=document.createElement("span");x.textContent=e.text;d.append(t,a,x);box.appendChild(d)})}
 refresh();setInterval(refresh,60000);
 const idle=a=>status(a,"idle","at desk");
 status(B,"idle","planned: red team drills start in phase 6");status(Au,"idle","planned: scores drills against OWASP ASI01 to ASI10");status(N,"idle","watching the feed");
