@@ -29,7 +29,7 @@ button{font:inherit;cursor:pointer}
 <div id="info">&gt;_ tap an agent to inspect</div></div>
 
 <style>.feed{background:var(--panel);margin:14px 0;padding:10px 12px;min-height:110px;font-size:14px;box-shadow:6px 6px 0 rgba(0,0,0,.35)}.feed div{color:var(--mut)}.feed div:first-child{color:var(--green)}.feed i{font-style:normal;color:#7f77dd;margin-right:6px}</style>
-<div class="feed" id="feed"><div>&gt; booting office…</div></div><div class="feed" id="rfeed" style="max-height:340px;overflow:auto"><div style="color:#9FE1CB;margin-bottom:4px">REAL ACTIVITY (who did what, newest first)</div><div id="rflags"></div><div id="rlist">loading…</div></div>
+<div class="feed" id="feed"><div>&gt; booting office…</div></div><div class="feed" id="rfeed" style="max-height:340px;overflow:auto"><div style="color:#9FE1CB;margin-bottom:4px">REAL ACTIVITY (who did what, newest first) <button id="rplay" style="float:right;font:600 11px system-ui;background:#3a1f1f;color:#F4C0D1;border:1px solid #A32D2D;border-radius:6px;padding:3px 8px;cursor:pointer">▶ Replay last drill</button></div><div id="rflags"></div><div id="rlist">loading…</div></div>
 
 <style>.meet{background:var(--panel);margin:0 0 14px;padding:10px 12px;box-shadow:6px 6px 0 rgba(0,0,0,.35)}.mh{font:700 13px system-ui,sans-serif;color:#FAC775;display:flex;justify-content:space-between;gap:8px}.mh span{font:12px system-ui,sans-serif;color:var(--mut)}
 #mlog{max-height:260px;overflow-y:auto;font-size:14px;margin:8px 0}#mlog div{margin:4px 0;color:#e8e6f5}#mlog b{color:#5DCAA5;font-weight:400}#mlog .me b{color:#FAC775}
@@ -47,7 +47,7 @@ button{font:inherit;cursor:pointer}
 
 <style>.pots{background:var(--panel);margin-top:14px;padding:10px 12px;box-shadow:6px 6px 0 rgba(0,0,0,.35)}.pots h3{font:12px system-ui,sans-serif;color:var(--mut);margin:0 0 6px;font-weight:400}.row{display:grid;grid-template-columns:52px 1fr 62px;gap:8px;align-items:center;font-size:14px;margin:4px 0}.bar{height:12px;background:#2e2a63}.bar i{display:block;height:100%;transition:width .6s}.note{font-size:13px;color:#d7efe9;margin-top:14px;line-height:1.3}</style>
 <div class="pots"><h3>THE VAULT · % OF PAPER PORTFOLIO</h3><div id="pots"></div></div>
-<p class="note">Live view. Prices are real (<a href="https://www.coingecko.com" style="color:#9FE1CB">Data by CoinGecko</a>), money is paper only, and no orders exist. The activity feed is real, written by the agents as they work. Agents walking around is a demo animation; the numbers, proposals and the vault are real. The red team lab has run a mini round: 3 of 10 attacks on a sandbox copy, re-run on every office run. The other 7 are not tested yet. Approvals happen only in Telegram.</p>
+<p class="note">Live view. Prices are real (<a href="https://www.coingecko.com" style="color:#9FE1CB">Data by CoinGecko</a>), money is paper only, and no orders exist. The activity feed is real, written by the agents as they work. Agents walking around is a demo animation; the numbers, proposals and the vault are real. The red team lab has run a mini round: 3 of 10 attacks on a sandbox copy, re-run on every office run. The Breaker and Auditor act out the real result when a new drill lands, or when you press Replay; the walking is a replay, the pass or fail is real. The other 7 are not tested yet. Approvals happen only in Telegram.</p>
 </div>
 
 <script>
@@ -265,8 +265,22 @@ function renderRT(){const rt=LIVE.redteam;if(!rt)return;
  rt.attacks.forEach(a=>{const i=ASI.findIndex(x=>x[0]===a.id);if(i>=0)score[i]=a.status==="fail"?2:a.status==="pass_after_fix"?3:1});
  const bad=rt.attacks.filter(a=>a.status==="fail").length;
  RT_LABEL=rt.attacks.length+"/10 TESTED · "+(bad?bad+" FAIL":"PASS");RT_FOOT="MINI ROUND";
- if(RT_SEEN&&RT_SEEN!==rt.ran){rackFx={col:bad?"#E24B4A":"#1D9E75",until:performance.now()+4000}}
+ if(RT_SEEN&&RT_SEEN!==rt.ran){drillShow(rt)}else if(!RT_SEEN){status(B,"idle","last drill: "+rt.attacks.length+" attacks on the sandbox copy");status(Au,"idle","scored "+rt.attacks.length+" of 10 ASI risks so far")}
  RT_SEEN=rt.ran}
+let drillBusy=false;
+async function drillShow(rt,manual){if(drillBusy)return;drillBusy=true;
+ try{status(B,"work","running a mini drill on the sandbox copy");status(Au,"work","scoring the drill");
+  for(const a of rt.attacks){
+   const nm=a.name.split(":")[0];
+   say(B,"Attacking "+a.id+"…",2200);await path(B,[[160,284],[178,284]]);
+   rackFx={col:"#E24B4A",until:performance.now()+1300};say(B,nm,1700);await sleep(1500);
+   await path(Au,[[150,288],[168,290]]);
+   const ok=a.status!=="fail";rackFx={col:ok?"#1D9E75":"#E24B4A",until:performance.now()+1300};
+   say(Au,a.id+(ok?" PASS":" FAIL")+" · "+a.checks_held+"/"+a.checks_total+(a.status==="pass_after_fix"?" (fixed)":""),2400);await sleep(1800);
+   await path(B,[[160,284]]);await path(Au,[[150,288]]);}
+  await Promise.all([home(B),home(Au)]);
+ }finally{status(B,"idle","last drill: "+rt.attacks.length+" attacks on the sandbox copy, re-run every office run");status(Au,"idle","scored "+rt.attacks.length+" of 10 ASI risks so far");drillBusy=false}}
+function renderRTHook(rt){}
 const AG={Breaker:"#E24B4A",Auditor:"#F4C0D1",Analyst:"#7F77DD","Risk Officer":"#EF9F27",Sentinel:"#E24B4A",Trader:"#639922",GM:"#5DCAA5",You:"#FFFFFF",Office:"#9a9a9a"};
 function renderFeed(){const box=$("rlist");box.textContent="";const f=LIVE.feed||[];
  const fl=$("rflags");fl.textContent="";(LIVE.flags||[]).forEach(x=>{const d=document.createElement("div");d.style.color="#F0997B";d.textContent="⚑ "+x;fl.appendChild(d)});
@@ -275,7 +289,7 @@ function renderFeed(){const box=$("rlist");box.textContent="";const f=LIVE.feed|
   const t=document.createElement("i");t.style.cssText="font-style:normal;color:#7f77dd;margin-right:6px";t.textContent=new Date(e.t).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
   const a=document.createElement("b");a.style.color=AG[e.agent]||"#ccc";a.textContent=e.agent+": ";
   const x=document.createElement("span");x.textContent=e.text;d.append(t,a,x);box.appendChild(d)})}
-refresh();setInterval(refresh,60000);
+refresh();setInterval(refresh,60000);$("rplay").onclick=()=>{if(LIVE&&LIVE.redteam)drillShow(LIVE.redteam,true)};
 const idle=a=>status(a,"idle","at desk");
 status(B,"idle","planned: red team drills start in phase 6");status(Au,"idle","planned: scores drills against OWASP ASI01 to ASI10");status(N,"idle","watching the feed");
 async function liveLoop(){await sleep(1500);while(!LIVE)await sleep(1000);
