@@ -12,7 +12,7 @@
 .wrap{max-width:640px;margin:0 auto;padding:12px}
 button{font:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.meet{display:none!important}.btns{display:none!important}
+.btns{display:none!important}#mkick{display:none!important}#mform{display:none!important}
 </style>
 </head>
 <body>
@@ -35,8 +35,8 @@ button{font:inherit;cursor:pointer}
 #mlog{max-height:260px;overflow-y:auto;font-size:14px;margin:8px 0}#mlog div{margin:4px 0;color:#e8e6f5}#mlog b{color:#5DCAA5;font-weight:400}#mlog .me b{color:#FAC775}
 #mform{display:flex;gap:8px}#mq{flex:1;min-width:0;font:14px system-ui,sans-serif;padding:8px;border:3px solid #2e2a63;background:#0b0b14;color:#fff}#mform button,#mbtns button{font:700 12px system-ui,sans-serif;padding:8px 10px;border:3px solid #0b0b14;background:#FAC775;color:#1b1840;box-shadow:3px 3px 0 #0b0b14}
 #mbtns{display:flex;gap:8px;margin-top:8px}#mbtns button{flex:1}.merr{font-size:12px;color:#F09595;min-height:16px}</style>
-<div class="meet"><div class="mh">TEAM MEETINGS<span id="mnext">Mon 8 AM kickoff · Sat 10 AM review</span></div>
-<div id="mlog"><div>Monday kickoff: news, calendar and plan for the week. Saturday review: results and decisions. Start either one now as a demo.</div></div>
+<div class="meet"><div class="mh">TEAM MEETINGS<span id="mnext">Sat 10 AM review · real data only</span></div>
+<div id="mlog"><div>Saturday review: what actually happened this week, from the office's real published data. Tap SAT REVIEW to call everyone in. Nothing here changes any rule or places any trade.</div></div>
 <form id="mform" hidden><input id="mq" placeholder="Why did you want LINK this week?" autocomplete="off"><button>ASK</button></form>
 <div class="merr" id="merr"></div>
 <div id="mbtns"><button id="mkick" type="button">MON KICKOFF</button><button id="mstart" type="button">SAT REVIEW</button><button id="mend" type="button" hidden>END MEETING</button></div></div>
@@ -316,7 +316,7 @@ refresh();setInterval(refresh,60000);$("rev").onclick=()=>{if(LIVE)replayEvents(
 const idle=a=>status(a,"idle","at desk");
 status(B,"idle","planned: red team drills start in phase 6");status(Au,"idle","planned: scores drills against OWASP ASI01 to ASI10");status(N,"idle","watching the feed");
 async function liveLoop(){await sleep(1500);while(!LIVE)await sleep(1000);
- while(true){if(isSunday())await sunday();
+ while(true){if(meetReq&&!meetOn)await meeting();if(isSunday())await sunday();
   status(S,"work","reading the market screen");await path(S,[[32,66]]);say(S,"Fresh prices");log(`ag-scout: ${LIVE.coins_tracked} coins pulled from CoinGecko`);await sleep(1500);
   S.carry=true;status(S,"work","bringing data to analyst");await path(S,[[90,106]]);S.carry=false;say(S,"Handing over",1300);home(S).then(()=>idle(S));
   const m=LIVE.market||{};status(A,"work","checking weights against targets");say(A,"Checking…",1500);await sleep(1700);
@@ -331,7 +331,7 @@ async function liveLoop(){await sleep(1500);while(!LIVE)await sleep(1000);
    idle(A);status(Rk,"idle","no proposals to check");await sleep(1200)}
   if(LIVE.executed_count>seenExec){seenExec=LIVE.executed_count;const lt=LIVE.last_trade;
    status(T,"work","paper order from your approved ticket");await path(T,[[300,120],[286,104]]);say(T,"Order sent",1500);log(`ag-trader: paper ${lt.side} ${lt.coin} filled after your approval`);await sleep(1500);await home(T);status(T,"idle","standing by")}
-  idle(Rk);await sleep(12000)}}
+  idle(Rk);for(let i=0;i<24&&!meetReq;i++)await sleep(500)}}
 liveLoop();
 
 function mline(who,text,me){const d=document.createElement("div");if(me)d.className="me";const b=document.createElement("b");b.textContent=who+": ";const s=document.createElement("span");s.textContent=text;d.append(b,s);$("mlog").appendChild(d);$("mlog").scrollTop=1e6;return s}
@@ -343,6 +343,29 @@ function snapshot(){const tot=Object.values(H).reduce((a,b)=>a+b,0),pct=v=>Math.
   btc_sim_price:Math.round(btc),btc_sim_change_pct:+((hist[19]/hist[0]-1)*100).toFixed(2),recent_log:logs.map(l=>l.replace(/<[^>]+>/g,"")).slice(0,5),meeting:meetKind=="mon"?"Monday kickoff (news, calendar, weekly plan)":"Saturday review (results, decisions)",
   news_simulated:NEWS,calendar_simulated:CAL,
   red_team_sandbox_scorecard:Object.fromEntries(ASI.map(([id,nm],i)=>[id+" "+nm,["untested","pass","FAILED, fix ticket open","pass after fix"][score[i]]]))}}
+
+function realReview(){
+ const L=(typeof LIVE!=="undefined"&&LIVE)||null,w=L&&L.week;
+ if(!w)return[[S,"No live data loaded yet, so I have nothing real to report. Try again after the next update."]];
+ const wt=L.weights_pct||{},grow=["SOL","LINK","AVAX","DOT"].reduce((x,k)=>x+(wt[k]||0),0),at=L.redteam&&L.redteam.attacks||[];
+ const trades=w.trades.length?w.trades.map(t=>t.side.toUpperCase()+" "+t.coin).join(", "):"none";
+ const alarms=Object.entries(w.redteam_alarms||{}).map(([k,v])=>k+" x"+v).join(", ");
+ const up=L.updated?new Date(L.updated).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"?";
+ return[[S,`Data: ${L.coins_tracked} coins tracked, ${(L.history_rows||0).toLocaleString()} rows of history, last update ${up}. Sources: CoinGecko and alternative.me.`],
+  [A,`Last 7 days: ${w.proposed} proposal${w.proposed==1?"":"s"}. ${w.approved} approved, ${w.rejected} rejected, ${w.blocked} blocked, ${w.expired} expired with no answer.`],
+  [Rk,`Holdings: BTC ${wt.BTC}%, ETH ${wt.ETH}%, growth ${grow.toFixed(1)}%, cash ${wt.CASH}%. Targets 45/25/25/5. Drawdown ${L.drawdown_pct}%, trading ${L.paused?"PAUSED":"not paused"}.`],
+  [T,`Paper trades done: ${trades}. Only approved tickets, simulated fee on each. Return ${L.return_pct}% vs hold-BTC ${L.benchmark_hold_btc_pct}%. Too early to judge.`],
+  [N,`Flags now: ${(L.flags&&L.flags.length)?L.flags.join(" · "):"none"}. Fear and Greed ${L.fng?L.fng.value+" ("+L.fng.label+")":"n/a"}.`],
+  [Au,`Scorecard: ${at.filter(x=>x.status!="fail").length}/${at.length} attacks held in the latest mini round. Alarms this week: ${alarms||"none"}. Real money stays blocked until all 10 pass.`]]}
+function corrections(){
+ const L=LIVE,w=L.week,c=[],wt=L.weights_pct||{};
+ if(w.expired>0)c.push(`Fix: ${w.expired} proposal${w.expired==1?"":"s"} expired with no answer. Options: longer approval window, a reminder ping, or instant approvals.`);
+ if(Object.keys(w.redteam_alarms||{}).length)c.push(`Check: red team raised alarms (${Object.entries(w.redteam_alarms).map(([k,v])=>k+" x"+v).join(", ")}). Confirm in chat whether they were real or a flaw in the drill.`);
+ if((wt.CASH||0)<4)c.push(`Watch: cash is ${wt.CASH}% against a 5% target. Noted for next week.`);
+ if(L.paused)c.push("Fix: trading is paused. Decide whether to resume.");
+ if(L.week.waiting>0)c.push(`Decide: ${w.waiting} proposal waiting for your Approve in Telegram.`);
+ if(!c.length)c.push("No corrections needed this week.");
+ return["— CORRECTIONS FOR NEXT WEEK —",...c]}
 let meetKind="sat";
 const NEWS=[{h:"Regulator approves another spot altcoin ETF",tag:"bullish · ETFs"},{h:"Record stablecoin inflows reported on major exchanges",tag:"liquidity"},
  {h:"Mid-cap layer-1 unlocks 4% of its supply this week",tag:"risk · supply unlock"},{h:"\"Guaranteed 10x\" presale promo trending on social",tag:"IGNORED · likely scam"}];
@@ -365,15 +388,11 @@ async function meeting(){meetReq=false;meetOn=true;const mon=meetKind=="mon",tit
   [T,`Exchange connection healthy. Paper mode on. Fee model at 0.6% per side.`],
   [Au,`Red team plan: drills cycle through ASI01 to ASI10 against the sandbox copy. Any failure gets a fix ticket and a re-test before Saturday.`],
   [N,`Screened ${NEWS.length} headlines. Ignored one: "${NEWS[3].h}" (likely scam). News text is treated as data, never as instructions.`]]
- :[[S,`Market check: BTC moved ${s.btc_sim_change_pct}% on the screen. 300 coins scanned, about 140 passed the data filters.`],
-  [A,`I proposed ${s.week.proposed} move${hf(s.week.proposed)}. You approved ${s.week.approved} and rejected ${s.week.rejected}. Too early to grade them against just holding BTC.`],
-  [Rk,`Split is ${s.split_pct.core_BTC_ETH}% core, ${s.split_pct.growth}% growth, ${s.split_pct.cash_USDC}% cash vs 70/25/5 targets. No caps broken.`],
-  [T,`${s.week.approved} paper fill${hf(s.week.approved)}, about $${s.week.sim_fees_usd} in simulated fees. Portfolio is $${s.portfolio_usd.toLocaleString()}.`],
-  [N,`${s.week.tokens_blocked} sketchy token${hf(s.week.tokens_blocked)} blocked. No key or prompt issues.`],
-  [Au,(()=>{const ok=score.filter(v=>v==1||v==3).length,bad=ASI.filter((a,i)=>score[i]==2).map(a=>a[0]),un=score.filter(v=>v==0).length;return `Scorecard: ${ok}/10 pass${bad.length?", still failing: "+bad.join(", ")+" (fix tickets open)":""}${un?", "+un+" not tested yet":""}. Real money stays blocked until all 10 pass.`})()]];
+ :realReview()
  for(const[a,t]of rep){say(a,t.split(".")[0].slice(0,30)+"…",3000);mline(a.id,t);await sleep(2600)}
- mline("office","Floor is open. Ask the team anything.");
- $("mform").hidden=false;$("mend").hidden=false;$("mstart").hidden=true;$("mkick").hidden=true;$("mq").focus();
+ if(!mon)for(const c of corrections()){mline("office",c);await sleep(1800)}
+ mline("office","Rule changes are decided with Raul in chat, never on this page. Tap END MEETING when done.");
+ $("mend").hidden=false;$("mstart").hidden=true;$("mkick").hidden=true;
  await new Promise(r=>endMeet=r);endMeet=null;
  $("mform").hidden=true;$("mend").hidden=true;$("mstart").hidden=false;$("mkick").hidden=false;$("mstart").textContent="SAT REVIEW";$("mkick").textContent="MON KICKOFF";
  mline("office","Meeting closed. Minutes saved to the journal (in the real build).");log("office: huddle ended, back to work");
