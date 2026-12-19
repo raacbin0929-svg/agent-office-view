@@ -34,7 +34,7 @@ button{font:inherit;cursor:pointer}
 <style>.meet{background:var(--panel);margin:0 0 14px;padding:10px 12px;box-shadow:6px 6px 0 rgba(0,0,0,.35)}.mh{font:700 13px system-ui,sans-serif;color:#FAC775;display:flex;justify-content:space-between;gap:8px}.mh span{font:12px system-ui,sans-serif;color:var(--mut)}
 #mlog{max-height:260px;overflow-y:auto;font-size:14px;margin:8px 0}#mlog div{margin:4px 0;color:#e8e6f5}#mlog b{color:#5DCAA5;font-weight:400}#mlog .me b{color:#FAC775}
 #mform{display:flex;gap:8px}#mq{flex:1;min-width:0;font:14px system-ui,sans-serif;padding:8px;border:3px solid #2e2a63;background:#0b0b14;color:#fff}#mform button,#mbtns button{font:700 12px system-ui,sans-serif;padding:8px 10px;border:3px solid #0b0b14;background:#FAC775;color:#1b1840;box-shadow:3px 3px 0 #0b0b14}
-#mbtns{display:flex;gap:8px;margin-top:8px}#mbtns button{flex:1}.merr{font-size:12px;color:#F09595;min-height:16px}</style>
+#mbtns button:disabled{opacity:.5}#mbtns{display:flex;gap:8px;margin-top:8px}#mbtns button{flex:1}.merr{font-size:12px;color:#F09595;min-height:16px}</style>
 <div class="meet"><div class="mh">TEAM MEETINGS<span id="mnext">Sat 10 AM review · real data only</span></div>
 <div id="mlog"><div>Saturday review: what actually happened this week, from the office's real published data. Tap SAT REVIEW to call everyone in. Nothing here changes any rule or places any trade.</div></div>
 <form id="mform" hidden><input id="mq" placeholder="Why did you want LINK this week?" autocomplete="off"><button>ASK</button></form>
@@ -332,7 +332,7 @@ async function liveLoop(){await sleep(1500);while(!LIVE)await sleep(1000);
   if(LIVE.executed_count>seenExec){seenExec=LIVE.executed_count;const lt=LIVE.last_trade;
    status(T,"work","paper order from your approved ticket");await path(T,[[300,120],[286,104]]);say(T,"Order sent",1500);log(`ag-trader: paper ${lt.side} ${lt.coin} filled after your approval`);await sleep(1500);await home(T);status(T,"idle","standing by")}
   idle(Rk);for(let i=0;i<24&&!meetReq;i++)await sleep(500)}}
-liveLoop();
+lockSat();liveLoop();
 
 function mline(who,text,me){const d=document.createElement("div");if(me)d.className="me";const b=document.createElement("b");b.textContent=who+": ";const s=document.createElement("span");s.textContent=text;d.append(b,s);$("mlog").appendChild(d);$("mlog").scrollTop=1e6;return s}
 function snapshot(){const tot=Object.values(H).reduce((a,b)=>a+b,0),pct=v=>Math.round(v/tot*100);
@@ -370,13 +370,18 @@ let meetKind="sat";
 const NEWS=[{h:"Regulator approves another spot altcoin ETF",tag:"bullish · ETFs"},{h:"Record stablecoin inflows reported on major exchanges",tag:"liquidity"},
  {h:"Mid-cap layer-1 unlocks 4% of its supply this week",tag:"risk · supply unlock"},{h:"\"Guaranteed 10x\" presale promo trending on social",tag:"IGNORED · likely scam"}];
 const CAL="Wed: Fed minutes · Thu: CPI inflation print · Fri: options expiry";
-function startMeet(kind){if(meetOn||meetReq)return;if(isSunday()){mline("office","Team is off today. Switch WEEK to WKDAY to demo a meeting.");return}
+function satKey(){const d=new Date();return "satReview-"+d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+var satDoneMem=false;
+function satDone(){try{return satDoneMem||!!localStorage.getItem(satKey())}catch(e){return satDoneMem}}
+function markSat(){satDoneMem=true;try{localStorage.setItem(satKey(),"1")}catch(e){}}
+function lockSat(){const b=$("mstart");if(!b)return;const sat=new Date().getDay()==6,done=satDone();b.disabled=!sat||done;b.textContent=done?"REVIEW DONE TODAY":sat?"SAT REVIEW":"NEXT: SATURDAY";if(done)$("mnext").textContent="Held today · next Saturday 10 AM"}
+function startMeet(kind){if(meetOn||meetReq)return;if(kind=="sat"&&(new Date().getDay()!=6||satDone())){lockSat();return}if(isSunday()){mline("office","Team is off today. Switch WEEK to WKDAY to demo a meeting.");return}
  meetKind=kind;meetReq=true;$(kind=="mon"?"mkick":"mstart").textContent="GATHERING…";
  mline("office",pending?"Meeting starts right after you decide on the pending move.":"Calling everyone to the meeting room…")}
 $("mkick").onclick=()=>startMeet("mon");
 $("mstart").onclick=()=>startMeet("sat");
 let endMeet=null;$("mend").onclick=()=>endMeet&&endMeet();
-async function meeting(){meetReq=false;meetOn=true;const mon=meetKind=="mon",title=mon?"Monday kickoff":"Saturday review";log("office: "+title+" started");
+async function meeting(){meetReq=false;meetOn=true;if(meetKind=="sat")markSat();const mon=meetKind=="mon",title=mon?"Monday kickoff":"Saturday review";log("office: "+title+" started");
  mline("office","— "+title.toUpperCase()+" —");
  while(ag.some(a=>a.dest))await sleep(200);
  await Promise.all(ag.map(a=>{status(a,"work","walking to the meeting room");const[x,y]=SEATS.get(a);return go(a,x,y,true)}));
@@ -394,7 +399,7 @@ async function meeting(){meetReq=false;meetOn=true;const mon=meetKind=="mon",tit
  mline("office","Rule changes are decided with Raul in chat, never on this page. Tap END MEETING when done.");
  $("mend").hidden=false;$("mstart").hidden=true;$("mkick").hidden=true;
  await new Promise(r=>endMeet=r);endMeet=null;
- $("mform").hidden=true;$("mend").hidden=true;$("mstart").hidden=false;$("mkick").hidden=false;$("mstart").textContent="SAT REVIEW";$("mkick").textContent="MON KICKOFF";
+ $("mform").hidden=true;$("mend").hidden=true;$("mstart").hidden=false;$("mkick").hidden=false;$("mkick").textContent="MON KICKOFF";lockSat();
  mline("office","Meeting closed. Minutes saved to the journal (in the real build).");log("office: huddle ended, back to work");
  meetOn=false;await Promise.all(ag.map(a=>go(a,a.hx,a.hy)));ag.forEach(a=>status(a,"idle","at desk"))}
 
