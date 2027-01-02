@@ -315,23 +315,36 @@ function renderFeed(){const box=$("rlist");box.textContent="";const f=LIVE.feed|
 refresh();setInterval(refresh,60000);$("rev").onclick=()=>{if(LIVE)replayEvents()};$("rplay").onclick=()=>{if(LIVE&&LIVE.redteam)drillShow(LIVE.redteam,true)};
 const idle=a=>status(a,"idle","at desk");
 status(B,"idle","planned: red team drills start in phase 6");status(Au,"idle","planned: scores drills against OWASP ASI01 to ASI10");status(N,"idle","watching the feed");
+let seenUpd=null,seenPend=null;
+function pendKey(){const p=LIVE.pending&&LIVE.pending[0];return p?[p.side,p.coin,p.reason].join("|"):""}
+function hhmm(iso){return new Date(iso).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}
+function restState(){
+ const p=LIVE.pending&&LIVE.pending[0];
+ status(S,"idle","last pulled "+LIVE.coins_tracked+" coins at "+hhmm(LIVE.updated));
+ status(A,"idle",p?"proposal waiting: "+p.side+" "+p.coin:"all holdings inside their band as of "+hhmm(LIVE.updated));
+ if(!BUSY["Risk Officer"])status(Rk,p?"alert":"idle",p?"waiting for your approval in Telegram":"no proposals to check");
+ if(p){$("pt").textContent=(p.side+" "+p.coin+" (paper)").toUpperCase();$("pw").textContent=p.reason;$("card").classList.add("on");pendingLamp=true}
+ else{$("pt").textContent="NO PENDING MOVES";$("pw").textContent="Nothing waiting for your approval.";$("card").classList.remove("on");pendingLamp=false}}
+async function runSequence(){
+ const m=LIVE.market||{},when=hhmm(LIVE.updated),key=pendKey(),fresh=key&&key!==seenPend;
+ status(S,"work","reading the market screen");await path(S,[[32,66]]);say(S,"Fresh prices");
+ log(`ag-scout: ${LIVE.coins_tracked} coins pulled from CoinGecko (data ${when})`);await sleep(1200);
+ S.carry=true;status(S,"work","bringing data to analyst");await path(S,[[90,106]]);S.carry=false;say(S,"Handing over",1300);home(S).then(()=>idle(S));
+ status(A,"work","checking weights against targets");say(A,"Checking…",1500);await sleep(1700);
+ if(fresh){const p=LIVE.pending[0],t=`${p.side.toUpperCase()} ${p.coin} (paper)`;
+  status(A,"work","drafted "+t);say(A,t);log("ag-analyst: drafted "+t);A.carry=true;await path(A,[[140,120],[152,146]]);A.carry=false;
+  BUSY["Risk Officer"]=true;status(Rk,"work","checking caps, filters, bands");say(Rk,"Checking caps…",1700);await sleep(1900);say(Rk,"Passed ✓",1200);
+  Rk.carry=true;await path(Rk,[[200,160],[222,214]]);Rk.carry=false;say(Rk,"Check Telegram",3000);
+  path(A,[[140,120],[A.hx,A.hy]]).then(()=>idle(A));await path(Rk,[[200,160],[Rk.hx,Rk.hy]]);BUSY["Risk Officer"]=false}
+ else if(!key){log(`ag-analyst: all holdings inside their target band, nothing to propose · BTC dominance ${m.btc_dominance_pct}%`);say(A,"All in band ✓",1800)}
+ else{log("ag-analyst: same proposal still waiting for your approval")}
+ seenPend=key;idle(A);idle(Rk);restState()}
 async function liveLoop(){await sleep(1500);while(!LIVE)await sleep(1000);
+ seenUpd=LIVE.updated;seenPend=pendKey();restState();
+ log(`office: quiet. Last real update ${hhmm(LIVE.updated)}. Agents move only when something happens`);
  while(true){if(meetReq&&!meetOn)await meeting();if(isSunday())await sunday();
-  status(S,"work","reading the market screen");await path(S,[[32,66]]);say(S,"Fresh prices");log(`ag-scout: ${LIVE.coins_tracked} coins pulled from CoinGecko`);await sleep(1500);
-  S.carry=true;status(S,"work","bringing data to analyst");await path(S,[[90,106]]);S.carry=false;say(S,"Handing over",1300);home(S).then(()=>idle(S));
-  const m=LIVE.market||{};status(A,"work","checking weights against targets");say(A,"Checking…",1500);await sleep(1700);
-  if(LIVE.pending&&LIVE.pending.length){const p=LIVE.pending[0];const t=`${p.side.toUpperCase()} ${p.coin} (paper)`;
-   status(A,"work","drafted "+t);say(A,t);log("ag-analyst: drafted "+t);A.carry=true;await path(A,[[140,120],[152,146]]);A.carry=false;
-   status(Rk,"work","checking caps, filters, bands");say(Rk,"Checking caps…",1700);await sleep(1900);say(Rk,"Passed ✓",1200);
-   Rk.carry=true;await path(Rk,[[200,160],[222,214]]);Rk.carry=false;status(Rk,"alert","waiting for your approval in Telegram");say(Rk,"Check Telegram",3000);
-   $("pt").textContent=t.toUpperCase();$("pw").textContent=p.reason;$("card").classList.add("on");pendingLamp=true;
-   path(A,[[140,120],[A.hx,A.hy]]).then(()=>idle(A));await path(Rk,[[200,160],[Rk.hx,Rk.hy]]);
-  }else{$("pt").textContent="NO PENDING MOVES";$("pw").textContent="Nothing waiting for your approval.";$("card").classList.remove("on");pendingLamp=false;
-   status(A,"idle","all holdings inside their band");say(A,"All in band ✓",1800);log(`ag-analyst: all holdings inside their target band, nothing to propose · BTC dominance ${m.btc_dominance_pct}%`);
-   idle(A);status(Rk,"idle","no proposals to check");await sleep(1200)}
-  if(LIVE.executed_count>seenExec){seenExec=LIVE.executed_count;const lt=LIVE.last_trade;
-   status(T,"work","paper order from your approved ticket");await path(T,[[300,120],[286,104]]);say(T,"Order sent",1500);log(`ag-trader: paper ${lt.side} ${lt.coin} filled after your approval`);await sleep(1500);await home(T);status(T,"idle","standing by")}
-  idle(Rk);for(let i=0;i<24&&!meetReq;i++)await sleep(500)}}
+  if(LIVE.updated!==seenUpd){seenUpd=LIVE.updated;await runSequence()}
+  else await sleep(500)}}
 lockSat();liveLoop();
 
 function mline(who,text,me){const d=document.createElement("div");if(me)d.className="me";const b=document.createElement("b");b.textContent=who+": ";const s=document.createElement("span");s.textContent=text;d.append(b,s);$("mlog").appendChild(d);$("mlog").scrollTop=1e6;return s}
